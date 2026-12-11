@@ -12,7 +12,14 @@ interface CachedToken {
   expiresAt: number; // epoch ms
 }
 
-let cached: CachedToken | undefined;
+// Keyed by key file + scope. A single shared slot would hand a GA4-scoped token
+// to a Search Console caller (or vice versa) and fail with a 403.
+const cache = new Map<string, CachedToken>();
+
+/** Test helper: drop every cached token. */
+export function clearGoogleTokenCache(): void {
+  cache.clear();
+}
 
 function base64url(input: Buffer | string): string {
   return Buffer.from(input)
@@ -24,13 +31,15 @@ function base64url(input: Buffer | string): string {
 
 /**
  * Minimal Google service-account OAuth2 (JWT bearer grant) implementation,
- * scoped to the read-only Analytics scope. Avoids pulling in google-auth-library
+ * defaulting to the read-only Analytics scope. Tokens are cached per scope. Avoids pulling in google-auth-library
  * for a single grant type.
  */
 export async function getGoogleAccessToken(
   serviceAccountJsonPath: string,
   scope = "https://www.googleapis.com/auth/analytics.readonly"
 ): Promise<string> {
+  const cacheKey = `${serviceAccountJsonPath}|${scope}`;
+  const cached = cache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now() + 30_000) {
     return cached.accessToken;
   }
@@ -72,6 +81,9 @@ export async function getGoogleAccessToken(
   }
 
   const json = (await response.json()) as { access_token: string; expires_in: number };
-  cached = { accessToken: json.access_token, expiresAt: Date.now() + json.expires_in * 1000 };
-  return cached.accessToken;
+  cache.set(cacheKey, {
+    accessToken: json.access_token,
+    expiresAt: Date.now() + json.expires_in * 1000,
+  });
+  return json.access_token;
 }

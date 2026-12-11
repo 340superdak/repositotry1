@@ -10,6 +10,12 @@ export interface Config {
     propertyId?: string;
     serviceAccountJsonPath?: string;
   };
+  gsc: {
+    /** Search Console property, e.g. "sc-domain:carshowboards.com" or "https://carshowboards.com/". */
+    siteUrl?: string;
+    /** Falls back to the GA4 service account key when unset. */
+    serviceAccountJsonPath?: string;
+  };
   /** Draft theme edits are written here, never to the published/live theme. */
   targetThemeRole: "unpublished" | "development";
   dataDir: string;
@@ -32,6 +38,11 @@ export const config: Config = {
     propertyId: process.env.GA4_PROPERTY_ID,
     serviceAccountJsonPath: process.env.GA4_SERVICE_ACCOUNT_JSON,
   },
+  gsc: {
+    siteUrl: process.env.GSC_SITE_URL || undefined,
+    serviceAccountJsonPath:
+      process.env.GSC_SERVICE_ACCOUNT_JSON || process.env.GA4_SERVICE_ACCOUNT_JSON || undefined,
+  },
   targetThemeRole:
     (process.env.TARGET_THEME_ROLE as Config["targetThemeRole"]) ?? "unpublished",
   dataDir: process.env.DATA_DIR ?? new URL("../data", import.meta.url).pathname,
@@ -45,6 +56,10 @@ export function hasLiveShopifyCredentials(): boolean {
 
 export function hasLiveGA4Credentials(): boolean {
   return Boolean(config.ga4.propertyId && config.ga4.serviceAccountJsonPath);
+}
+
+export function hasLiveGSCCredentials(): boolean {
+  return Boolean(config.gsc.siteUrl && config.gsc.serviceAccountJsonPath);
 }
 
 // Guardrail: this tool is only ever allowed to target draft/unpublished themes.

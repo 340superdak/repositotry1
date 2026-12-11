@@ -11,6 +11,12 @@ await client.connect(transport);
 const tools = await client.listTools();
 console.log("Tools:", tools.tools.map((t) => t.name).join(", "));
 
+const rankings = await client.callTool({
+  name: "get_keyword_rankings",
+  arguments: { sortBy: "position", limit: 3 },
+});
+console.log("get_keyword_rankings ->", rankings.content[0].text);
+
 const audit = await client.callTool({ name: "run_audit", arguments: { lookbackDays: 28 } });
 console.log("run_audit ->", audit.content[0].text);
 

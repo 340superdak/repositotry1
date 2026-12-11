@@ -5,7 +5,13 @@ import { collectPageMetrics } from "./audit/collector.js";
 import { saveAuditRun, listAudits, getAudit, listProposals, getProposal } from "./proposals/store.js";
 import { approveProposal, rejectProposal } from "./proposals/review.js";
 import { applyProposal, ApplyError } from "./proposals/apply.js";
-import { config, hasLiveGA4Credentials, hasLiveShopifyCredentials } from "./config.js";
+import { fetchKeywordMetrics } from "./clients/gsc.js";
+import {
+  config,
+  hasLiveGA4Credentials,
+  hasLiveGSCCredentials,
+  hasLiveShopifyCredentials,
+} from "./config.js";
 
 function json(data: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
@@ -103,6 +109,49 @@ export function registerTools(server: McpServer): void {
     async ({ lookbackDays, path }) => {
       const metrics = await collectPageMetrics(lookbackDays ?? config.defaultLookbackDays);
       return json(path ? metrics.filter((m) => m.path === path) : metrics);
+    }
+  );
+
+  server.registerTool(
+    "get_keyword_rankings",
+    {
+      title: "Get keyword rankings from Search Console",
+      description:
+        "Returns Google Search Console performance per search query and ranking page: clicks, " +
+        "impressions, click-through rate and average position. The window ends 3 days ago " +
+        "because Search Console data lags. Read-only.",
+      inputSchema: {
+        lookbackDays: z.number().int().positive().max(480).optional(),
+        query: z
+          .string()
+          .optional()
+          .describe("Only queries containing this text (case-insensitive)."),
+        path: z.string().optional().describe("Only rows for this page path, e.g. \"/products/foo\"."),
+        minImpressions: z.number().int().nonnegative().optional(),
+        sortBy: z.enum(["impressions", "clicks", "position"]).optional(),
+        limit: z.number().int().positive().max(1000).optional(),
+      },
+    },
+    async ({ lookbackDays, query, path, minImpressions, sortBy, limit }) => {
+      const result = await fetchKeywordMetrics(lookbackDays ?? config.defaultLookbackDays);
+      const needle = query?.toLowerCase();
+      let rows = result.rows.filter(
+        (r) =>
+          (!needle || r.query.toLowerCase().includes(needle)) &&
+          (!path || r.path === path) &&
+          r.impressions >= (minImpressions ?? 0)
+      );
+      const key = sortBy ?? "impressions";
+      rows = [...rows].sort((a, b) =>
+        key === "position" ? a.position - b.position : b[key] - a[key]
+      );
+      return json({
+        startDate: result.startDate,
+        endDate: result.endDate,
+        dataSource: hasLiveGSCCredentials() ? "live" : "mock",
+        totalRows: rows.length,
+        rows: rows.slice(0, limit ?? 100),
+      });
     }
   );
 

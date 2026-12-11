@@ -68,6 +68,12 @@ To connect a real store:
   unpublished — that's the sandbox theme proposals get written to.
 - **GA4**: create a service account in Google Cloud, grant it Viewer access
   on your GA4 property, and point `GA4_SERVICE_ACCOUNT_JSON` at its key file.
+- **Google Search Console**: enable the Search Console API in the same Google
+  Cloud project, add the service account's email as a user on your Search
+  Console property (Settings → Users and permissions; Restricted is enough),
+  and set `GSC_SITE_URL` (`sc-domain:example.com` for a domain property, or
+  `https://example.com/` for a URL-prefix property). `GSC_SERVICE_ACCOUNT_JSON`
+  is optional and defaults to the GA4 key.
 
 ## Running
 
@@ -98,6 +104,7 @@ MCP tools.
 | `run_audit` | Collect data, evaluate rules, draft pending proposals |
 | `get_audit_report` / `list_recent_audits` | Inspect past audits |
 | `get_page_metrics` | Ad hoc raw Shopify+GA4 metrics for one or all pages |
+| `get_keyword_rankings` | Search Console clicks, impressions, CTR and average position per query and page (window ends 3 days ago because of Search Console's data lag) |
 | `list_proposals` / `get_proposal` | Inspect drafted proposals |
 | `approve_proposal` / `reject_proposal` | Human review gate |
 | `apply_proposal` | Write an approved proposal's theme changes to the sandbox theme |

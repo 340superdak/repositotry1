@@ -1,4 +1,4 @@
-import type { GA4PageMetrics, ShopifyPage, ShopifyPageFacts } from "../types.js";
+import type { GA4PageMetrics, KeywordMetrics, ShopifyPage, ShopifyPageFacts } from "../types.js";
 
 // Deterministic mock data standing in for a real Shopify store + GA4 property.
 // Used automatically whenever live credentials are not configured (see config.ts),
@@ -118,4 +118,43 @@ export const MOCK_SHOPIFY_FACTS: ShopifyPageFacts[] = [
     cartAbandonmentRate: 0.66,
   },
   { path: "/checkouts", page: MOCK_PAGES[5], cartAbandonmentRate: 0.55 },
+];
+
+// Mock Google Search Console rows for a car show display-board store. Each row
+// is shaped to exercise a future SEO rule:
+//  - "car show display board" ranks well (healthy baseline)
+//  - "car show sign" sits in striking distance (positions 8-20)
+//  - "custom car show board" has a CTR far below what its position should earn
+//  - "car show placard" splits impressions across two pages (cannibalisation)
+//  - "car show board ideas" gets impressions only on the home page (content gap)
+//  - "classic car show display stand" is stuck past position 20 (authority gap)
+const MOCK_SITE = "https://carshowboards.example";
+
+function kw(
+  query: string,
+  path: string,
+  clicks: number,
+  impressions: number,
+  position: number
+): KeywordMetrics {
+  return {
+    query,
+    path,
+    url: `${MOCK_SITE}${path}`,
+    clicks,
+    impressions,
+    ctr: impressions > 0 ? clicks / impressions : 0,
+    position,
+  };
+}
+
+export const MOCK_KEYWORD_METRICS: KeywordMetrics[] = [
+  kw("car show display board", "/products/custom-car-show-board", 410, 3200, 2.4),
+  kw("car show sign", "/products/custom-car-show-board", 38, 2900, 11.6),
+  kw("custom car show board", "/products/custom-car-show-board", 12, 1500, 3.1),
+  kw("car show placard", "/products/car-show-placard", 25, 900, 9.8),
+  kw("car show placard", "/collections/car-show-boards", 9, 760, 14.2),
+  kw("car show board ideas", "/", 3, 1800, 18.5),
+  kw("classic car show display stand", "/products/display-stand", 1, 640, 34.0),
+  kw("car show boards", "/collections/car-show-boards", 150, 1100, 4.0),
 ];

@@ -106,3 +106,22 @@ export interface AuditReport {
   pagesAnalyzed: number;
   recommendations: Recommendation[];
 }
+
+/** One Google Search Console row: how a page performed for one search query. */
+export interface KeywordMetrics {
+  query: string;
+  /** Path portion of the ranking URL, e.g. "/products/foo", so it joins with Shopify/GA4 data. */
+  path: string;
+  /** Full URL as reported by Search Console. */
+  url: string;
+  clicks: number;
+  impressions: number;
+  ctr: number; // 0..1
+  position: number; // average position, 1 = top result
+}
+
+export interface KeywordRankingsResult {
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  rows: KeywordMetrics[];
+}
