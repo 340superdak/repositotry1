@@ -15,7 +15,9 @@
     "schedule:once": "tsx src/scheduler.ts --once",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "smoke": "npm run build && node scripts/smoke-test.mjs"
+    "smoke": "npm run build && node scripts/smoke-test.mjs",
+    "dashboard": "tsx src/dashboard/main.ts",
+    "dashboard:start": "node dist/dashboard/main.js"
   },
   "keywords": [],
   "author": "",

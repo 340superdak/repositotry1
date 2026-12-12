@@ -126,6 +126,28 @@ npm run dev                    # same, via tsx without a build step
 Point an MCP client (Claude Code, Claude Desktop, etc.) at `dist/index.js`
 (or `src/index.ts` via `tsx` for development).
 
+### Web dashboard
+
+```bash
+npm run dashboard          # http://127.0.0.1:4300 (tsx, no build step)
+npm run build && npm run dashboard:start
+```
+
+One page for the SEO side: rankings tiles (vs the previous snapshot), where
+your keywords rank, keywords close to page one, biggest moves, top keywords,
+and the agent task queue. Review tasks there: read the brief and evidence,
+then **Approve** (an agent may claim it) or **Reject** with an optional note.
+**Run SEO audit** refreshes the data, and target keywords can be edited in place.
+
+It listens on localhost only by default. To open it from another machine set
+`DASHBOARD_HOST` (e.g. `0.0.0.0`) **and** `DASHBOARD_TOKEN`, then open
+`http://host:4300/#token=<DASHBOARD_TOKEN>`; it refuses to start on a
+non-local address without a token. Put it behind HTTPS if it leaves your
+network.
+
+To run it for a second store, use a separate `.env` with its own
+`GSC_SITE_URL`, Shopify credentials, `DATA_DIR` and `DASHBOARD_PORT`.
+
 ### Scheduler (unattended audits)
 
 ```bash
