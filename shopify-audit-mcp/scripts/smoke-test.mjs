@@ -17,6 +17,29 @@ const rankings = await client.callTool({
 });
 console.log("get_keyword_rankings ->", rankings.content[0].text);
 
+const seoAudit = await client.callTool({ name: "run_seo_audit", arguments: {} });
+console.log("run_seo_audit ->", seoAudit.content[0].text);
+const seoAuditData = JSON.parse(seoAudit.content[0].text);
+
+const seoReport = await client.callTool({ name: "seo_report", arguments: { limit: 3 } });
+console.log("seo_report ->", seoReport.content[0].text);
+
+if (seoAuditData.tasks.length > 0) {
+  const taskId = seoAuditData.tasks[0].id;
+  const earlyClaim = await client.callTool({
+    name: "claim_agent_task",
+    arguments: { taskId, agent: "smoke-agent" },
+  });
+  console.log("claim_agent_task before approval (expect isError) ->", JSON.stringify(earlyClaim));
+  await client.callTool({ name: "approve_agent_task", arguments: { taskId, reviewedBy: "smoke-test" } });
+  await client.callTool({ name: "claim_agent_task", arguments: { taskId, agent: "smoke-agent" } });
+  const completed = await client.callTool({
+    name: "complete_agent_task",
+    arguments: { taskId, agent: "smoke-agent", outcome: "done", resultSummary: "Smoke test" },
+  });
+  console.log("complete_agent_task ->", completed.content[0].text);
+}
+
 const audit = await client.callTool({ name: "run_audit", arguments: { lookbackDays: 28 } });
 console.log("run_audit ->", audit.content[0].text);
 

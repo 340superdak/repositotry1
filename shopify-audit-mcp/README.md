@@ -26,7 +26,8 @@ This tool follows a **propose-and-approve** design, not full autonomy:
    actual section structure. A human decides whether/where to `{% render %}`
    them.
 6. The standalone scheduler (`npm run schedule`) only ever runs audits and
-   drafts proposals — it has no code path that approves or applies anything.
+   drafts proposals and agent tasks — it has no code path that approves or
+   applies anything, or hands a task to an agent.
 
 If you need a different autonomy level (e.g. auto-applying low-risk changes),
 treat this as the safe default to relax deliberately and explicitly, not the
@@ -38,7 +39,8 @@ For each key page (home, products, collections, cart, checkout) it merges:
 
 - **From GA4**: sessions, page views, average engagement time, bounce rate,
   conversions, device (desktop/mobile/tablet) session split.
-- **From Shopify Admin API**: product price, image count, page type, and
+- **From Shopify Admin API**: product price, image count, page type, product
+  SEO title/meta description/description/alt text, and
   (where available) cart/checkout abandonment rate.
 
 ... and runs a small rule engine (`src/audit/rules.ts`) encoding common
@@ -48,6 +50,45 @@ ecommerce heuristics, e.g.:
 - Very short engagement time + high bounce on a product page → weak above-the-fold content.
 - High cart or checkout abandonment vs. industry benchmarks → checkout friction.
 - Mobile-dominant traffic with weak engagement → mobile UX gap.
+
+## SEO audits and agent tasks
+
+`run_seo_audit` pulls Google Search Console rankings (query, page, clicks,
+impressions, CTR, average position) and Shopify product SEO fields, saves a
+ranking snapshot, compares it with the previous snapshot, and drafts **agent
+tasks** as `pending`:
+
+| Rule | Fires when | Task type |
+| --- | --- | --- |
+| `striking-distance` | A page ranks 8-20 for a query with real impressions | `on-page` |
+| `low-ctr` | Top-10 position but CTR under half the expected rate | `on-page` (title/meta rewrite) |
+| `ranking-drop` | Position fell 3+ places since the last snapshot | `technical` |
+| `content-gap` | Only the home page shows up for a query, or a target keyword has no page | `content` |
+| `target-not-ranking` | A target keyword's pinned page gets no impressions for it | `on-page` |
+| `cannibalisation` | 2+ pages each take 20%+ of a query's impressions | `on-page` |
+| `weak-product-feed` | A product gets impressions but has thin SEO title, meta description, description or alt text | `product-feed` |
+| `authority-gap` | Stuck past position 20 even though the page's fields are complete | `backlinks` |
+
+Thresholds live in `DEFAULT_SEO_THRESHOLDS` (`src/seo/rules.ts`). Each task
+has a brief written for an agent, the keywords, evidence, a rough
+estimated-clicks-per-month score and a priority. Work that's already queued
+isn't drafted twice, and a rejected task stays quiet for 30 days.
+
+Task lifecycle, enforced in `src/seo/tasks.ts`:
+
+```
+pending --approve_agent_task--> approved --claim_agent_task--> claimed --complete_agent_task--> done | failed
+   \--reject_agent_task--> rejected                                  failed --approve_agent_task--> approved
+```
+
+Agents can only claim approved tasks, and only the agent that claimed a task
+can complete it. Task briefs ask agents to return drafts for review rather
+than write to Shopify or send outreach themselves.
+
+Target keywords live in `data/target-keywords.json` (set them with
+`set_target_keywords`). `seo_report` gives the dashboard summary: totals vs
+the previous snapshot, position buckets, top and striking-distance keywords,
+biggest movers, and the task queue.
 
 ## Setup
 
@@ -105,6 +146,12 @@ MCP tools.
 | `get_audit_report` / `list_recent_audits` | Inspect past audits |
 | `get_page_metrics` | Ad hoc raw Shopify+GA4 metrics for one or all pages |
 | `get_keyword_rankings` | Search Console clicks, impressions, CTR and average position per query and page (window ends 3 days ago because of Search Console's data lag) |
+| `run_seo_audit` | Snapshot rankings, run the SEO rules, draft pending agent tasks |
+| `seo_report` / `list_seo_audits` | Dashboard summary and past SEO runs |
+| `get_target_keywords` / `set_target_keywords` | Keywords you want to rank for, optionally pinned to a page |
+| `list_agent_tasks` / `get_agent_task` | Inspect the agent task queue |
+| `approve_agent_task` / `reject_agent_task` | Human review gate for agent tasks |
+| `claim_agent_task` / `complete_agent_task` | For agents: take approved work and report results |
 | `list_proposals` / `get_proposal` | Inspect drafted proposals |
 | `approve_proposal` / `reject_proposal` | Human review gate |
 | `apply_proposal` | Write an approved proposal's theme changes to the sandbox theme |

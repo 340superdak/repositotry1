@@ -1,4 +1,11 @@
-import type { GA4PageMetrics, KeywordMetrics, ShopifyPage, ShopifyPageFacts } from "../types.js";
+import type {
+  GA4PageMetrics,
+  KeywordMetrics,
+  ProductSeoFacts,
+  ShopifyPage,
+  ShopifyPageFacts,
+  TargetKeyword,
+} from "../types.js";
 
 // Deterministic mock data standing in for a real Shopify store + GA4 property.
 // Used automatically whenever live credentials are not configured (see config.ts),
@@ -157,4 +164,51 @@ export const MOCK_KEYWORD_METRICS: KeywordMetrics[] = [
   kw("car show board ideas", "/", 3, 1800, 18.5),
   kw("classic car show display stand", "/products/display-stand", 1, 640, 34.0),
   kw("car show boards", "/collections/car-show-boards", 150, 1100, 4.0),
+];
+
+// Product SEO fields for the mock keyword data above.
+//  - custom-car-show-board ranks for several queries but has no meta
+//    description, a thin description and images without alt text
+//  - car-show-placard and display-stand are well filled in, so the display
+//    stand's poor ranking reads as an authority (backlinks) problem
+export const MOCK_PRODUCT_SEO_FACTS: ProductSeoFacts[] = [
+  {
+    path: "/products/custom-car-show-board",
+    productId: "gid://shopify/Product/301",
+    title: "Custom Car Show Board",
+    seoTitle: "Custom Car Show Board | Car Show Boards",
+    seoDescription: undefined,
+    descriptionLength: 120,
+    imageCount: 3,
+    imagesMissingAlt: 2,
+  },
+  {
+    path: "/products/car-show-placard",
+    productId: "gid://shopify/Product/302",
+    title: "Car Show Placard",
+    seoTitle: "Car Show Placard - Printed Vehicle Info Sign",
+    seoDescription:
+      "Weatherproof car show placard printed with your vehicle's year, make, model and build details. Ships in 3 days.",
+    descriptionLength: 820,
+    imageCount: 5,
+    imagesMissingAlt: 0,
+  },
+  {
+    path: "/products/display-stand",
+    productId: "gid://shopify/Product/303",
+    title: "Classic Car Show Display Stand",
+    seoTitle: "Classic Car Show Display Stand for Signs & Boards",
+    seoDescription:
+      "Sturdy, foldable display stand built for classic car show boards and placards. Fits 18x24 and 24x36 signs.",
+    descriptionLength: 640,
+    imageCount: 4,
+    imagesMissingAlt: 0,
+  },
+];
+
+// Used in mock mode when data/target-keywords.json doesn't exist.
+export const MOCK_TARGET_KEYWORDS: TargetKeyword[] = [
+  { keyword: "car show display board", path: "/products/custom-car-show-board" },
+  { keyword: "classic car show display stand", path: "/products/display-stand" },
+  { keyword: "car show registration board" }, // nothing ranks yet -> content task
 ];

@@ -2,6 +2,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { registerTools } from "./tools.js";
+import { registerSeoTools } from "./seoTools.js";
 
 const server = new McpServer({
   name: "shopify-audit-mcp",
@@ -9,6 +10,7 @@ const server = new McpServer({
 });
 
 registerTools(server);
+registerSeoTools(server);
 
 async function main() {
   const transport = new StdioServerTransport();

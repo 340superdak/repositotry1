@@ -1,6 +1,6 @@
 import { config, hasLiveShopifyCredentials } from "../config.js";
-import { MOCK_PAGES, MOCK_SHOPIFY_FACTS } from "../mocks/fixtures.js";
-import type { ShopifyPage, ShopifyPageFacts, ThemeFileChange } from "../types.js";
+import { MOCK_PAGES, MOCK_PRODUCT_SEO_FACTS, MOCK_SHOPIFY_FACTS } from "../mocks/fixtures.js";
+import type { ProductSeoFacts, ShopifyPage, ShopifyPageFacts, ThemeFileChange } from "../types.js";
 
 interface GraphQLResponse<T> {
   data?: T;
@@ -98,6 +98,61 @@ export async function fetchShopifyPageFacts(pages: ShopifyPage[]): Promise<Shopi
     }
   }
 
+  return facts;
+}
+
+/**
+ * Reads the product fields that matter for search results and shopping feeds:
+ * SEO title, meta description, description length and image alt text.
+ * Read-only. Falls back to mock fixtures without Shopify credentials.
+ */
+export async function fetchProductSeoFacts(limit = 250): Promise<ProductSeoFacts[]> {
+  if (!hasLiveShopifyCredentials()) {
+    return MOCK_PRODUCT_SEO_FACTS;
+  }
+
+  type Node = {
+    id: string;
+    handle: string;
+    title: string;
+    description: string;
+    seo: { title: string | null; description: string | null };
+    images: { nodes: Array<{ altText: string | null }> };
+  };
+
+  const facts: ProductSeoFacts[] = [];
+  let after: string | null = null;
+  while (facts.length < limit) {
+    const data: {
+      products: { nodes: Node[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
+    } = await shopifyGraphQL(
+      `query ProductSeo($first: Int!, $after: String) {
+        products(first: $first, after: $after) {
+          nodes {
+            id handle title description
+            seo { title description }
+            images(first: 20) { nodes { altText } }
+          }
+          pageInfo { hasNextPage endCursor }
+        }
+      }`,
+      { first: Math.min(100, limit - facts.length), after }
+    );
+    for (const n of data.products.nodes) {
+      facts.push({
+        path: `/products/${n.handle}`,
+        productId: n.id,
+        title: n.title,
+        seoTitle: n.seo.title ?? undefined,
+        seoDescription: n.seo.description ?? undefined,
+        descriptionLength: n.description.trim().length,
+        imageCount: n.images.nodes.length,
+        imagesMissingAlt: n.images.nodes.filter((i) => !i.altText?.trim()).length,
+      });
+    }
+    if (!data.products.pageInfo.hasNextPage) break;
+    after = data.products.pageInfo.endCursor;
+  }
   return facts;
 }
 

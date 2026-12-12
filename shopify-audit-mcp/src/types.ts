@@ -125,3 +125,84 @@ export interface KeywordRankingsResult {
   endDate: string; // YYYY-MM-DD
   rows: KeywordMetrics[];
 }
+
+// ---------------------------------------------------------------------------
+// SEO: ranking history, target keywords, and tasks for downstream agents.
+// ---------------------------------------------------------------------------
+
+/** One saved copy of Search Console rows, so later audits can measure movement. */
+export interface RankingSnapshot {
+  id: string;
+  createdAt: string;
+  startDate: string;
+  endDate: string;
+  rows: KeywordMetrics[];
+}
+
+/** A keyword the store wants to rank for, optionally pinned to the page that should rank. */
+export interface TargetKeyword {
+  keyword: string;
+  path?: string;
+}
+
+/** Shopify product fields that matter for search and shopping feeds. */
+export interface ProductSeoFacts {
+  path: string;
+  productId: string;
+  title: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  descriptionLength: number; // plain-text characters
+  imageCount: number;
+  imagesMissingAlt: number;
+}
+
+export type AgentTaskType = "product-feed" | "content" | "backlinks" | "on-page" | "technical";
+
+export type AgentTaskStatus =
+  | "pending" // drafted by an audit, waiting for a human
+  | "approved" // a human said yes; an agent may claim it
+  | "rejected"
+  | "claimed" // an agent is working on it
+  | "done"
+  | "failed";
+
+export interface AgentTask {
+  id: string;
+  seoAuditId: string;
+  createdAt: string;
+  /** Same work found again by a later audit gets the same key, so it isn't re-drafted. */
+  dedupeKey: string;
+  type: AgentTaskType;
+  rule: string;
+  title: string;
+  /** Instructions for the agent that picks this up. */
+  brief: string;
+  targetPath: string;
+  keywords: string[];
+  evidence: string[];
+  /** Rough extra clicks per 30 days if the task works. A ranking signal, not a promise. */
+  estimatedMonthlyClicks: number;
+  priority: "low" | "medium" | "high";
+  status: AgentTaskStatus;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  reviewNote?: string;
+  claimedBy?: string;
+  claimedAt?: string;
+  completedAt?: string;
+  resultSummary?: string;
+  resultUrl?: string;
+}
+
+export interface SeoAuditReport {
+  id: string;
+  createdAt: string;
+  startDate: string;
+  endDate: string;
+  keywordRows: number;
+  comparedToSnapshotId?: string;
+  /** Task ids drafted by this audit (already-open duplicates are skipped). */
+  taskIds: string[];
+  skippedDuplicates: number;
+}
